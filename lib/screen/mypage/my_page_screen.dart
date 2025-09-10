@@ -114,7 +114,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   children: [
                     Center(
                       child: Text(
-                        user.userNm,
+                        user.usrNm,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 20,
@@ -129,7 +129,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     ),
                     Center(
                       child: Text(
-                        user.industNm,
+                        user.idstNm ?? '',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 20,

@@ -50,9 +50,9 @@ class _SubmitPoScreenState extends State<SubmitPoScreen> {
     // _addrDtlFocusNode.addListener(() => setState(() {}));
 
     final user = context.read<UserProvider>().state;
-    _zipCdController.text = user.zipCd;
-    _addrController.text = user.addr;
-    _addrDtlController.text = user.addrDtl;
+    _zipCdController.text = user.idstZipCd ?? '';
+    _addrController.text = user.idstAddr ?? '';
+    _addrDtlController.text = user.idstAddrDtl ?? '';
 
     final now = DateTime.now();
     _selectedDate = now;

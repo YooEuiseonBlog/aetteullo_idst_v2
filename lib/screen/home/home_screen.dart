@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${user.userNm} 님',
+                  '${user.usrNm} 님',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,

@@ -1,155 +1,158 @@
 class User {
-  final int? userId;
+  final int? usrId;
   final String loginId;
-  final String userNm;
-  final String userDiv;
+  final String usrNm;
+  final String usrDiv;
   final String email;
   final String phone;
+  final String? cmnt;
+  final String? roleId;
 
-  // 산업(거래처) 정보
-  final String industCd;
-  final String industNm; // 추가된 필드
-  final String zipCd;
-  final String addr;
-  final String addrDtl;
-
-  // 사업자 정보
-  final String ownerNm;
-  final String bizCd;
-  final String bizType;
-  final String bizKind;
-
-  // 산업 구분(코드+코드명)
-  final String industDiv;
-  final String industDivNm;
-
-  // 산업 타입(코드+코드명)
-  final String industType;
-  final String industTypeNm;
-
-  // 사업장 연락처
-  final String bizEmail;
-  final String bizPhone;
-  final String fax;
-  final String coNo;
-
-  // 과세 구분(코드+코드명)
-  final String taxDiv;
-  final String taxDivNm;
+  // 기관(idst) 정보 - usr_div != 'C'일 때 (유통사)
+  final String idstCd;
+  final String? idstNm;
+  final String? idstDiv;
+  final String? idstTyp;
+  final String? idstEmail;
+  final String? idstPhone;
+  final String? idstFax;
+  final String? idstZipCd;
+  final String? idstAddr;
+  final String? idstAddrDtl;
+  final String? idstTaxDiv;
+  final String? idstOwnerNm;
+  final String? idstBizCd;
+  final String? idstBizKind;
+  final String? idstBizTyp;
+  final String? idstCoNo;
 
   User({
-    this.userId,
+    this.usrId,
     required this.loginId,
-    required this.userNm,
-    required this.userDiv,
+    required this.usrNm,
+    required this.usrDiv,
     required this.email,
     required this.phone,
-    required this.industCd,
-    required this.industNm, // 생성자에 포함
-    required this.zipCd,
-    required this.addr,
-    required this.addrDtl,
-    required this.ownerNm,
-    required this.bizCd,
-    required this.bizType,
-    required this.bizKind,
-    required this.industDiv,
-    required this.industDivNm,
-    required this.industType,
-    required this.industTypeNm,
-    required this.bizEmail,
-    required this.bizPhone,
-    required this.fax,
-    required this.coNo,
-    required this.taxDiv,
-    required this.taxDivNm,
+    this.cmnt,
+    this.roleId,
+    required this.idstCd,
+    this.idstNm,
+    this.idstDiv,
+    this.idstTyp,
+    this.idstEmail,
+    this.idstPhone,
+    this.idstFax,
+    this.idstZipCd,
+    this.idstAddr,
+    this.idstAddrDtl,
+    this.idstTaxDiv,
+    this.idstOwnerNm,
+    this.idstBizCd,
+    this.idstBizKind,
+    this.idstBizTyp,
+    this.idstCoNo,
   });
 
   User.empty()
-    : userId = null,
+    : usrId = null,
       loginId = '',
-      userNm = '',
-      userDiv = '',
+      usrNm = '',
+      usrDiv = '',
       email = '',
       phone = '',
-      industCd = '',
-      industNm = '',
-      zipCd = '',
-      addr = '',
-      addrDtl = '',
-      ownerNm = '',
-      bizCd = '',
-      bizType = '',
-      bizKind = '',
-      industDiv = '',
-      industDivNm = '',
-      industType = '',
-      industTypeNm = '',
-      bizEmail = '',
-      bizPhone = '',
-      fax = '',
-      coNo = '',
-      taxDiv = '',
-      taxDivNm = '';
+      cmnt = null,
+      roleId = null,
+      idstCd = '',
+      idstNm = null,
+      idstDiv = null,
+      idstTyp = null,
+      idstEmail = null,
+      idstPhone = null,
+      idstFax = null,
+      idstZipCd = null,
+      idstAddr = null,
+      idstAddrDtl = null,
+      idstTaxDiv = null,
+      idstOwnerNm = null,
+      idstBizCd = null,
+      idstBizKind = null,
+      idstBizTyp = null,
+      idstCoNo = null;
 
   bool get isEmpty => loginId.isEmpty;
 
+  // 기관 정보 getter들
+  String get displayName => idstNm ?? '';
+  String get displayEmail => idstEmail ?? email;
+  String get displayPhone => idstPhone ?? phone;
+  String get displayAddr => idstAddr ?? '';
+  String get displayAddrDtl => idstAddrDtl ?? '';
+  String get displayZipCd => idstZipCd ?? '';
+  String get displayOwnerNm => idstOwnerNm ?? '';
+  String get displayBizCd => idstBizCd ?? '';
+  String get displayFax => idstFax ?? '';
+  String get displayTaxDiv => idstTaxDiv ?? '';
+  String get displayBizKind => idstBizKind ?? '';
+  String get displayBizTyp => idstBizTyp ?? '';
+  String get displayCoNo => idstCoNo ?? '';
+
   factory User.fromJson(Map<String, dynamic> json) {
     String s(dynamic v) => v?.toString() ?? '';
+    String? sn(dynamic v) => v?.toString();
+    int? i(dynamic v) => (v as num?)?.toInt();
+
     return User(
-      userId: (json['userId'] as num?)?.toInt(),
+      usrId: i(json['usrId']),
       loginId: s(json['loginId']),
-      userNm: s(json['userNm']),
-      userDiv: s(json['userDiv']),
+      usrNm: s(json['usrNm']),
+      usrDiv: s(json['usrDiv']),
       email: s(json['email']),
       phone: s(json['phone']),
-      industCd: s(json['industCd']),
-      industNm: s(json['industNm']), // fromJson 에서도 매핑
-      zipCd: s(json['zipCd']),
-      addr: s(json['addr']),
-      addrDtl: s(json['addrDtl']),
-      ownerNm: s(json['ownerNm']),
-      bizCd: s(json['bizCd']),
-      bizType: s(json['bizType']),
-      bizKind: s(json['bizKind']),
-      industDiv: s(json['industDiv']),
-      industDivNm: s(json['industDivNm']),
-      industType: s(json['industType']),
-      industTypeNm: s(json['industTypeNm']),
-      bizEmail: s(json['bizEmail']),
-      bizPhone: s(json['bizPhone']),
-      fax: s(json['fax']),
-      coNo: s(json['coNo']),
-      taxDiv: s(json['taxDiv']),
-      taxDivNm: s(json['taxDivNm']),
+      cmnt: sn(json['cmnt']),
+      roleId: sn(json['roleId']),
+      idstCd: s(json['idstCd']),
+      idstNm: sn(json['idstNm']),
+      idstDiv: sn(json['idstDiv']),
+      idstTyp: sn(json['idstTyp']),
+      idstEmail: sn(json['idstEmail']),
+      idstPhone: sn(json['idstPhone']),
+      idstFax: sn(json['idstFax']),
+      idstZipCd: sn(json['idstZipCd']),
+      idstAddr: sn(json['idstAddr']),
+      idstAddrDtl: sn(json['idstAddrDtl']),
+      idstTaxDiv: sn(json['idstTaxDiv']),
+      idstOwnerNm: sn(json['idstOwnerNm']),
+      idstBizCd: sn(json['idstBizCd']),
+      idstBizKind: sn(json['idstBizKind']),
+      idstBizTyp: sn(json['idstBizTyp']),
+      idstCoNo: sn(json['idstCoNo']),
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'userId': userId,
+    'usrId': usrId,
     'loginId': loginId,
-    'userNm': userNm,
-    'userDiv': userDiv,
+    'usrNm': usrNm,
+    'usrDiv': usrDiv,
     'email': email,
     'phone': phone,
-    'industCd': industCd,
-    'industNm': industNm, // toJson 에도 추가
-    'zipCd': zipCd,
-    'addr': addr,
-    'addrDtl': addrDtl,
-    'ownerNm': ownerNm,
-    'bizCd': bizCd,
-    'bizType': bizType,
-    'bizKind': bizKind,
-    'industDiv': industDiv,
-    'industDivNm': industDivNm,
-    'industType': industType,
-    'industTypeNm': industTypeNm,
-    'bizEmail': bizEmail,
-    'bizPhone': bizPhone,
-    'fax': fax,
-    'coNo': coNo,
-    'taxDiv': taxDiv,
-    'taxDivNm': taxDivNm,
+    'cmnt': cmnt,
+    'roleId': roleId,
+    'idstCd': idstCd,
+    'idstNm': idstNm,
+    'idstDiv': idstDiv,
+    'idstTyp': idstTyp,
+    'idstEmail': idstEmail,
+    'idstPhone': idstPhone,
+    'idstFax': idstFax,
+    'idstZipCd': idstZipCd,
+    'idstAddr': idstAddr,
+    'idstAddrDtl': idstAddrDtl,
+    'idstTaxDiv': idstTaxDiv,
+    'idstOwnerNm': idstOwnerNm,
+    'idstBizCd': idstBizCd,
+    'idstBizKind': idstBizKind,
+    'idstBizTyp': idstBizTyp,
+    'idstCoNo': idstCoNo,
   };
 }
