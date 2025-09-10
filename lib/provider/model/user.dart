@@ -6,9 +6,8 @@ class User {
   final String email;
   final String phone;
   final String? cmnt;
-  final String? roleId;
+  final int? roleId;
 
-  // 기관(idst) 정보 - usr_div != 'C'일 때 (유통사)
   final String idstCd;
   final String? idstNm;
   final String? idstDiv;
@@ -16,15 +15,22 @@ class User {
   final String? idstEmail;
   final String? idstPhone;
   final String? idstFax;
-  final String? idstZipCd;
-  final String? idstAddr;
-  final String? idstAddrDtl;
-  final String? idstTaxDiv;
-  final String? idstOwnerNm;
+  final String? zipCd;
+  final String? addr;
+  final String? addrDtl;
+  final String? taxDiv;
+  final String? ownerNm;
   final String? idstBizCd;
   final String? idstBizKind;
   final String? idstBizTyp;
   final String? idstCoNo;
+
+  // 기본 창고 정보 (새로 추가)
+  final int? basicWhId;
+  final String? basicWhNm;
+  final String? basicWhZipCd;
+  final String? basicWhAddr;
+  final String? basicWhAddrDtl;
 
   User({
     this.usrId,
@@ -42,15 +48,20 @@ class User {
     this.idstEmail,
     this.idstPhone,
     this.idstFax,
-    this.idstZipCd,
-    this.idstAddr,
-    this.idstAddrDtl,
-    this.idstTaxDiv,
-    this.idstOwnerNm,
+    this.zipCd,
+    this.addr,
+    this.addrDtl,
+    this.taxDiv,
+    this.ownerNm,
     this.idstBizCd,
     this.idstBizKind,
     this.idstBizTyp,
     this.idstCoNo,
+    this.basicWhId,
+    this.basicWhNm,
+    this.basicWhZipCd,
+    this.basicWhAddr,
+    this.basicWhAddrDtl,
   });
 
   User.empty()
@@ -69,32 +80,22 @@ class User {
       idstEmail = null,
       idstPhone = null,
       idstFax = null,
-      idstZipCd = null,
-      idstAddr = null,
-      idstAddrDtl = null,
-      idstTaxDiv = null,
-      idstOwnerNm = null,
+      zipCd = null,
+      addr = null,
+      addrDtl = null,
+      taxDiv = null,
+      ownerNm = null,
       idstBizCd = null,
       idstBizKind = null,
       idstBizTyp = null,
-      idstCoNo = null;
+      idstCoNo = null,
+      basicWhId = null,
+      basicWhNm = null,
+      basicWhZipCd = null,
+      basicWhAddr = null,
+      basicWhAddrDtl = null;
 
   bool get isEmpty => loginId.isEmpty;
-
-  // 기관 정보 getter들
-  String get displayName => idstNm ?? '';
-  String get displayEmail => idstEmail ?? email;
-  String get displayPhone => idstPhone ?? phone;
-  String get displayAddr => idstAddr ?? '';
-  String get displayAddrDtl => idstAddrDtl ?? '';
-  String get displayZipCd => idstZipCd ?? '';
-  String get displayOwnerNm => idstOwnerNm ?? '';
-  String get displayBizCd => idstBizCd ?? '';
-  String get displayFax => idstFax ?? '';
-  String get displayTaxDiv => idstTaxDiv ?? '';
-  String get displayBizKind => idstBizKind ?? '';
-  String get displayBizTyp => idstBizTyp ?? '';
-  String get displayCoNo => idstCoNo ?? '';
 
   factory User.fromJson(Map<String, dynamic> json) {
     String s(dynamic v) => v?.toString() ?? '';
@@ -109,7 +110,7 @@ class User {
       email: s(json['email']),
       phone: s(json['phone']),
       cmnt: sn(json['cmnt']),
-      roleId: sn(json['roleId']),
+      roleId: i(json['roleId']),
       idstCd: s(json['idstCd']),
       idstNm: sn(json['idstNm']),
       idstDiv: sn(json['idstDiv']),
@@ -117,15 +118,20 @@ class User {
       idstEmail: sn(json['idstEmail']),
       idstPhone: sn(json['idstPhone']),
       idstFax: sn(json['idstFax']),
-      idstZipCd: sn(json['idstZipCd']),
-      idstAddr: sn(json['idstAddr']),
-      idstAddrDtl: sn(json['idstAddrDtl']),
-      idstTaxDiv: sn(json['idstTaxDiv']),
-      idstOwnerNm: sn(json['idstOwnerNm']),
+      zipCd: sn(json['zipCd']),
+      addr: sn(json['addr']),
+      addrDtl: sn(json['addrDtl']),
+      taxDiv: sn(json['taxDiv']),
+      ownerNm: sn(json['ownerNm']),
       idstBizCd: sn(json['idstBizCd']),
       idstBizKind: sn(json['idstBizKind']),
       idstBizTyp: sn(json['idstBizTyp']),
       idstCoNo: sn(json['idstCoNo']),
+      basicWhId: i(json['basicWhId']), // int? 타입으로 파싱
+      basicWhNm: sn(json['basicWhNm']),
+      basicWhZipCd: sn(json['basicWhZipCd']),
+      basicWhAddr: sn(json['basicWhAddr']),
+      basicWhAddrDtl: sn(json['basicWhAddrDtl']),
     );
   }
 
@@ -145,14 +151,19 @@ class User {
     'idstEmail': idstEmail,
     'idstPhone': idstPhone,
     'idstFax': idstFax,
-    'idstZipCd': idstZipCd,
-    'idstAddr': idstAddr,
-    'idstAddrDtl': idstAddrDtl,
-    'idstTaxDiv': idstTaxDiv,
-    'idstOwnerNm': idstOwnerNm,
+    'zipCd': zipCd,
+    'addr': addr,
+    'addrDtl': addrDtl,
+    'taxDiv': taxDiv,
+    'ownerNm': ownerNm,
     'idstBizCd': idstBizCd,
     'idstBizKind': idstBizKind,
     'idstBizTyp': idstBizTyp,
     'idstCoNo': idstCoNo,
+    'basicWhId': basicWhId,
+    'basicWhNm': basicWhNm,
+    'basicWhZipCd': basicWhZipCd,
+    'basicWhAddr': basicWhAddr,
+    'basicWhAddrDtl': basicWhAddrDtl,
   };
 }
