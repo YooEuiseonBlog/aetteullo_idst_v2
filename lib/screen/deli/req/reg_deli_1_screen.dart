@@ -124,10 +124,10 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
   void _initUserAddress() {
     // 로그인한 사용자 기본 주소
     final userState = context.read<UserProvider>().state;
-    _sZipCd = userState.idstZipCd;
-    _sAddr = userState.idstAddr;
+    _sZipCd = userState.zipCd;
+    _sAddr = userState.addr;
     _sAddrController.text = '[$_sZipCd] $_sAddr';
-    _sAddrDtlController.text = userState.idstAddrDtl ?? '';
+    _sAddrDtlController.text = userState.addrDtl ?? '';
   }
 
   Future<void> _initOutWhPartnerList() async {

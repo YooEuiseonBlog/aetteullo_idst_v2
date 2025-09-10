@@ -42,10 +42,10 @@ class _IndustryInfoEditScreenState extends State<IndustryInfoEditScreen> {
     super.initState();
     final u = widget.user;
     _industNmController.text = u.idstNm ?? '';
-    _zipCdController.text = u.idstZipCd ?? '';
-    _addrController.text = u.idstAddr ?? '';
-    _addrDtlController.text = u.idstAddrDtl ?? '';
-    _ownerNmController.text = u.idstOwnerNm ?? '';
+    _zipCdController.text = u.zipCd ?? '';
+    _addrController.text = u.addr ?? '';
+    _addrDtlController.text = u.addrDtl ?? '';
+    _ownerNmController.text = u.ownerNm ?? '';
     _bizKindController.text = u.idstBizKind ?? '';
     _bizTypeController.text = u.idstBizTyp ?? '';
     _bizPhoneController.text = u.phone;
