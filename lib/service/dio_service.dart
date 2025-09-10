@@ -56,7 +56,7 @@ class DioCookieClient {
       await cookieJar.deleteAll();
 
       await dio.post(
-        '/login/idst',
+        '/auth/login/idst',
         data: {'username': username, 'password': password},
       );
 
