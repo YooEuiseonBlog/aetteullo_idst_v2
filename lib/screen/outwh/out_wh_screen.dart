@@ -174,13 +174,6 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
                                 ),
                               ),
                               onPressed: () {
-                                // Navigator.push(
-                                //   context,
-                                //   MaterialPageRoute(
-                                //     builder: (_) =>
-                                //         RegOutWhScreen(items: _selectedItems),
-                                //   ),
-                                // );
                                 _rqstOutWh();
                               },
                               child: const Text('출고요청 등록'),
