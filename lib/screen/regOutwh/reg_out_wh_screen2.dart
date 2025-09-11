@@ -2,8 +2,8 @@ import 'package:aetteullo_idst/screen/regOutwh/modal/reg_out_wh_modal.dart';
 import 'package:aetteullo_idst/screen/regOutwh/reg_out_wh_success_screen.dart';
 import 'package:aetteullo_idst/service/out_wh_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
+import 'package:aetteullo_idst/widget/image/custom_cached_network_image.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class RegOutWhScreen2 extends StatefulWidget {
@@ -21,7 +21,7 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   bool _isLoading = false;
 
   /// 하나라도 outStat == '1' 인 항목이 있으면 true
-  bool get _hasCompleted => _items.any((i) => (i['outStat'] as String) == '1');
+  bool get _hasCompleted => _items.any((i) => (i['outStat'] as String?) == '1');
 
   bool get _allCompleted =>
       _items.every((i) => (i['outStat'] as String) == '1');
@@ -34,39 +34,22 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   @override
   void initState() {
     super.initState();
-    _items = List<Map<String, dynamic>>.generate(widget.items.length, (idx) {
-      final i = widget.items[idx];
-      return {
-        ...i,
-        'qty': i['rmnQty'],
-        'outWhList': <Map<String, dynamic>>[],
-        'outStat': '0',
-        'outStatNm': '선택',
-        'index': idx,
-      };
-    });
-
-    _selectStckList();
+    _items = widget.items
+        .map(
+          (i) => <String, dynamic>{
+            ...i,
+            'qty': i['rmnQty'],
+            'outWhList': <Map<String, dynamic>>[],
+            'outStat': '0',
+            'outStatNm': '선택',
+          },
+        )
+        .toList();
   }
 
   @override
   void dispose() {
     super.dispose();
-  }
-
-  Future<void> _selectStckList() async {
-    // final itemIds = widget.items.map((i) => i['itemId'] as int).toList();
-    // final rawList = await _outWhService.selectStckList(itemIds: itemIds);
-
-    // rawList.updateAll(
-    //   (key, list) => list
-    //       .map((i) => {...i, 'originalStckQty': i['stckQty'] as double? ?? 0.0})
-    //       .toList(),
-    // );
-
-    // setState(() {
-    //   _stckList = rawList;
-    // });
   }
 
   void _showBottomModalSheet({required Map<String, dynamic> item}) async {
@@ -203,15 +186,15 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
         fontWeight: FontWeight.bold,
         color: Colors.green,
       ),
-      leading: CachedNetworkImage(
-        imageUrl: item['image1'],
+      leading: CustomCachedNetworkImage(
+        imageUrl: item['img1'] ?? '',
         width: 48,
         height: 48,
         fit: BoxFit.cover,
       ),
       title: Text(
         '${item['itemNm']} '
-        '(${(item['rmnQty'] as double).toInt()}${item['unitNm']})',
+        '(${(item['qty'] as double?)?.toInt()})',
       ),
       subtitle: Row(
         children: [

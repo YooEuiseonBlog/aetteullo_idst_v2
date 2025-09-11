@@ -1,5 +1,6 @@
 import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
+import 'package:aetteullo_idst/screen/regOutwh/reg_out_wh_screen2.dart';
 import 'package:aetteullo_idst/service/out_wh_service.dart';
 import 'package:aetteullo_idst/service/so_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
@@ -108,27 +109,6 @@ class _RegOutWhScreen1State extends State<RegOutWhScreen1> with RouteAware {
     }
   }
 
-  Future<void> _rqstOutWh() async {
-    // if (_isSubmitting) return;
-    // setState(() => _isSubmitting = true);
-    // try {
-    //   final rst = await _outWhService.rqstOutwh(confirmItems: _selectedItems);
-    //   if (!rst) throw Exception('출고 요청 중에 에러발생!!!');
-    //   setState(() {
-    //     _whtRqstItemList.removeWhere((i) => i['selected'] as bool);
-    //   });
-    //   _udpateBottomSheet();
-    // } on Exception catch (e) {
-    //   debugPrint('err: $e');
-    //   if (!mounted) return;
-    //   ScaffoldMessenger.of(
-    //     context,
-    //   ).showSnackBar(SnackBar(content: Text('출고 요청 중에 에러가 발생하였습니다.')));
-    // } finally {
-    //   setState(() => _isSubmitting = false);
-    // }
-  }
-
   Widget _buildAnimatedSheet() {
     return BottomSheet(
       onClosing: () {},
@@ -158,7 +138,7 @@ class _RegOutWhScreen1State extends State<RegOutWhScreen1> with RouteAware {
                             Padding(
                               padding: const EdgeInsets.only(left: 5),
                               child: Text(
-                                '출고 요청 품목: ${_selectedItems.length}건',
+                                '출고 등록 품목: ${_selectedItems.length}건',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
@@ -175,14 +155,13 @@ class _RegOutWhScreen1State extends State<RegOutWhScreen1> with RouteAware {
                                 ),
                               ),
                               onPressed: () {
-                                // Navigator.push(
-                                //   context,
-                                //   MaterialPageRoute(
-                                //     builder: (_) =>
-                                //         RegOutWhScreen(items: _selectedItems),
-                                //   ),
-                                // );
-                                _rqstOutWh();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        RegOutWhScreen2(items: _selectedItems),
+                                  ),
+                                );
                               },
                               child: const Text('출고 등록'),
                             ),
