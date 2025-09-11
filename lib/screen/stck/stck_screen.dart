@@ -16,7 +16,7 @@ class StckScreen extends StatefulWidget {
 
 class _StckScreenState extends State<StckScreen> {
   List<String> _selectKeywords = [];
-  List<Map<String, dynamic>> _stckList = [];
+  final List<Map<String, dynamic>> _stckList = [];
   final StckService _stckService = StckService();
 
   @override
@@ -94,20 +94,20 @@ class _StckScreenState extends State<StckScreen> {
   // }
 
   Future<void> _loadStckList() async {
-    try {
-      // 선택된 날짜(_selectedDate)를 soDate 파라미터로 넘깁니다.
-      _stckList = await _stckService.getStckTotalList(
-        itemNmList: _selectKeywords,
-      );
-      setState(() {});
-    } catch (e) {
-      debugPrint('Error fetching SO list: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('재고 데이터를 가져오는 중에 에러가 발생했습니다.')),
-        );
-      }
-    }
+    // try {
+    //   // 선택된 날짜(_selectedDate)를 soDate 파라미터로 넘깁니다.
+    //   _stckList = await _stckService.getStckTotalList(
+    //     itemNmList: _selectKeywords,
+    //   );
+    //   setState(() {});
+    // } catch (e) {
+    //   debugPrint('Error fetching SO list: $e');
+    //   if (mounted) {
+    //     ScaffoldMessenger.of(context).showSnackBar(
+    //       const SnackBar(content: Text('재고 데이터를 가져오는 중에 에러가 발생했습니다.')),
+    //     );
+    //   }
+    // }
   }
 
   @override

@@ -1,6 +1,6 @@
 import 'package:aetteullo_idst/screen/regOutwh/modal/reg_out_wh_modal.dart';
 import 'package:aetteullo_idst/screen/regOutwh/reg_out_wh_success_screen.dart';
-import 'package:aetteullo_idst/service/out_wh_service.dart';
+import 'package:aetteullo_idst/service/stck_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/image/custom_cached_network_image.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
@@ -16,7 +16,7 @@ class RegOutWhScreen2 extends StatefulWidget {
 
 class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   late List<Map<String, dynamic>> _items;
-  final OutWhService _outWhService = OutWhService();
+  final StckService _stckService = StckService();
 
   bool _isLoading = false;
 
@@ -29,7 +29,8 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   List<Map<String, dynamic>> get _completedItems =>
       _items.where((i) => i['outStat'] == '1').toList();
 
-  late Map<int, List<Map<String, dynamic>>> _stckList;
+  /// itemId를 키로 하고 해당 아이템의 재고 리스트를 값으로 하는 Map
+  late Map<int, List<Map<String, dynamic>>> _stckListByItem;
 
   @override
   void initState() {
@@ -38,13 +39,14 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
         .map(
           (i) => <String, dynamic>{
             ...i,
-            'qty': i['rmnQty'],
-            'outWhList': <Map<String, dynamic>>[],
+            'outWhDetails': <Map<String, dynamic>>[], // 출고 상세 정보 저장
             'outStat': '0',
             'outStatNm': '선택',
           },
         )
         .toList();
+    _stckListByItem = {};
+    _loadStckList();
   }
 
   @override
@@ -52,8 +54,40 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
     super.dispose();
   }
 
+  Future<void> _loadStckList() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+
+    try {
+      // 방법 3: MapEntry 패턴 사용 (가장 깔끔)
+      final entryFutures = _items.map((item) async {
+        final itemId = item['itemId'] as int;
+        final stckList = await _stckService.fetchStckList(itemId: itemId);
+        return MapEntry(itemId, stckList);
+      });
+
+      final entries = await Future.wait(entryFutures);
+
+      setState(() {
+        _stckListByItem = Map.fromEntries(entries);
+      });
+    } catch (e) {
+      debugPrint('_loadStckList error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('재고 데이터를 가져오는 중에 오류가 발생했습니다.')),
+        );
+      }
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
   void _showBottomModalSheet({required Map<String, dynamic> item}) async {
-    final outWhList = await showModalBottomSheet<List<Map<String, dynamic>>>(
+    final itemId = item['itemId'] as int;
+    final itemStckList = _stckListByItem[itemId] ?? [];
+
+    final outWhDetails = await showModalBottomSheet<List<Map<String, dynamic>>>(
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
@@ -65,33 +99,17 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
         final screenHeight = MediaQuery.of(cxt).size.height;
         return SizedBox(
           height: screenHeight * 0.8,
-          child: RegOutWhModal(
-            item: item,
-            stckList: _stckList[item['itemId']] ?? [],
-          ),
+          child: RegOutWhModal(item: item, stckList: itemStckList),
         );
       },
     );
 
-    if (outWhList != null && outWhList.isNotEmpty) {
+    // 모달에서 데이터가 반환되면 아이템 상태 업데이트
+    if (outWhDetails != null && outWhDetails.isNotEmpty) {
       setState(() {
-        // 1) 아이템 상태 변경
+        item['outWhDetails'] = outWhDetails;
         item['outStat'] = '1';
         item['outStatNm'] = '완료';
-        item['outWhList'] = outWhList;
-
-        // 2) _stckList 업데이트: 선택된 출고량만큼 stckQty 차감
-        final list = _stckList[item['itemId']]!;
-        for (final out in outWhList) {
-          final stckNo = out['stckNo'] as int;
-          final qty = out['qty'] as int;
-
-          final idx = list.indexWhere((s) => s['stckNo'] == stckNo);
-          if (idx != -1) {
-            // 기존 stckQty에서 출고 수량만큼 차감
-            list[idx]['stckQty'] = (list[idx]['stckQty'] as double) - qty;
-          }
-        }
       });
     }
   }
@@ -99,24 +117,92 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   void _submitOutWhList() async {
     if (_isLoading) return;
     setState(() => _isLoading = true);
+
     try {
-      // await _outWhService.submitOutWhList(items: _completedItems);
-      setState(() {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const OutWhSuccessScreen()),
-        );
-      });
+      // Submit 데이터 구조 생성
+      final submitList = _buildSubmitData();
+
+      // TODO: API 호출
+      // await _outWhService.submitOutWhList(submitList);
+
+      // 임시: 성공 화면으로 이동
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const OutWhSuccessScreen()),
+      );
     } on Exception catch (e) {
       debugPrint('_submitOutWhList error: $e');
-      setState(() {
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('출고 등록 중에 에러가 발생하였습니다.')));
-      });
+      }
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  /// Submit용 데이터 구조 생성
+  List<Map<String, dynamic>> _buildSubmitData() {
+    final Map<String, List<Map<String, dynamic>>> groupedByWhAndDate = {};
+
+    for (final item in _completedItems) {
+      final outWhDetails = item['outWhDetails'] as List<Map<String, dynamic>>;
+
+      for (final detail in outWhDetails) {
+        final whId = detail['whId'] as int;
+        final outDate = item['soDate'] as String; // 또는 현재 날짜
+        final ptnrCd = item['ptnrCd'] as String;
+
+        // 그룹 키 생성 (whId + outDate + ptnrCd)
+        final groupKey = '${whId}_${outDate}_$ptnrCd';
+
+        if (!groupedByWhAndDate.containsKey(groupKey)) {
+          groupedByWhAndDate[groupKey] = [];
+        }
+
+        // row 데이터 생성 (기존 fetchStckList 구조 + 출고 정보)
+        final itemStckList = _stckListByItem[item['itemId']] ?? [];
+        final stckInfo = itemStckList.firstWhere(
+          (s) => s['whId'] == whId,
+          orElse: () => {},
+        );
+
+        final rowData = {
+          'whId': whId,
+          'whNm': stckInfo['whNm'] ?? '',
+          'outQty': detail['qty'],
+          'outPrice': item['price'] ?? 0,
+          'outAmnt': (detail['qty'] as num) * (item['price'] ?? 0),
+          'outDate': outDate,
+          'prodDate': stckInfo['prodDate'] ?? '',
+          'expDate': stckInfo['expDate'] ?? '',
+          'inPrice': stckInfo['inPrice'] ?? 0,
+          // 추가 필요한 필드들...
+          'itemId': item['itemId'],
+          'itemNm': item['itemNm'],
+          'stckNo': detail['stckNo'],
+        };
+
+        groupedByWhAndDate[groupKey]!.add(rowData);
+      }
+    }
+
+    // Parent 구조로 변환
+    return groupedByWhAndDate.entries.map((entry) {
+      final keyParts = entry.key.split('_');
+      final whId = int.parse(keyParts[0]);
+      final outDate = keyParts[1];
+      final ptnrCd = keyParts[2];
+
+      return {
+        'whId': whId,
+        'outDate': outDate,
+        'ptnrCd': ptnrCd,
+        'outDiv': '0',
+        'dtlList': entry.value,
+      };
+    }).toList();
   }
 
   @override
@@ -125,6 +211,7 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
       appBar: const MobileAppBar(title: '출고등록'),
       body: Column(
         children: [
+          if (_isLoading) const LinearProgressIndicator(),
           Expanded(
             child: ListView.builder(
               itemCount: _items.length,
@@ -139,7 +226,7 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
       bottomSheet: _hasCompleted
           ? BottomSheet(
               onClosing: () {},
-              elevation: 8, // ← 이게 그림자를 만들어 줍니다
+              elevation: 8,
               backgroundColor: Colors.white,
               builder: (context) {
                 return Container(
@@ -151,7 +238,7 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '완료된 출고: ${_items.where((i) => i['outStat'] == '1').length}건',
+                        '완료된 출고: ${_completedItems.length}건',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       SizedBox(
@@ -166,7 +253,18 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
                             ),
                           ),
                           onPressed: _allCompleted ? _submitOutWhList : null,
-                          child: const Text('저장'),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Text('저장'),
                         ),
                       ),
                     ],
@@ -180,6 +278,11 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   }
 
   ListTile _buildListTile(Map<String, dynamic> item) {
+    final itemId = item['itemId'] as int;
+    final hasStckData =
+        _stckListByItem.containsKey(itemId) &&
+        _stckListByItem[itemId]!.isNotEmpty;
+
     return ListTile(
       titleAlignment: ListTileTitleAlignment.center,
       titleTextStyle: const TextStyle(
@@ -196,39 +299,32 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
         '${item['itemNm']} '
         '(${(item['qty'] as double?)?.toInt()})',
       ),
-      subtitle: Row(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '상태: ',
-            style: TextStyle(
-              color: item['outStat'] == '1' ? Colors.blue : null,
-              fontWeight: item['outStat'] == '1' ? FontWeight.bold : null,
-            ),
-          ),
-          Text(
-            '${item['outStatNm']}',
-            style: TextStyle(
-              color: item['outStat'] == '1' ? Colors.blue : null,
-              fontWeight: item['outStat'] == '1' ? FontWeight.bold : null,
-            ),
-          ),
-          // 📌 완료 상태일 때 출고 정보 표시
-          if (item['outStat'] == '1') ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.green.shade100,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '${item['qty'].toInt()}${item['unitNm']} 출고',
+          Row(
+            children: [
+              Text(
+                '상태: ',
                 style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.green.shade700,
-                  fontWeight: FontWeight.bold,
+                  color: item['outStat'] == '1' ? Colors.blue : null,
+                  fontWeight: item['outStat'] == '1' ? FontWeight.bold : null,
                 ),
               ),
+              Text(
+                '${item['outStatNm']}',
+                style: TextStyle(
+                  color: item['outStat'] == '1' ? Colors.blue : null,
+                  fontWeight: item['outStat'] == '1' ? FontWeight.bold : null,
+                ),
+              ),
+            ],
+          ),
+          // 출고 상세 정보 표시
+          if (item['outStat'] == '1') ...[
+            const SizedBox(height: 4),
+            _buildOutWhSummary(
+              item['outWhDetails'] as List<Map<String, dynamic>>,
             ),
           ],
         ],
@@ -236,7 +332,7 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 📌 완료 상태일 때 초기화 아이콘 표시
+          // 완료 상태일 때 초기화 아이콘
           if (item['outStat'] == '1') ...[
             IconButton(
               icon: Icon(
@@ -252,54 +348,71 @@ class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
             const SizedBox(width: 4),
           ],
 
-          // 📌 출고 버튼 (미완료 상태일 때만 활성화)
+          // 출고 버튼
           TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: item['outStat'] == '0'
+              foregroundColor: item['outStat'] == '0' && hasStckData
                   ? Colors.green
                   : Colors.grey,
               textStyle: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            onPressed: item['outStat'] == '0'
+            onPressed: item['outStat'] == '0' && hasStckData
                 ? () => _showBottomModalSheet(item: item)
                 : null,
-            child: Text(item['outStat'] == '0' ? '출고 설정' : '완료'),
+            child: Text(
+              item['outStat'] == '0' ? (hasStckData ? '출고 설정' : '재고 없음') : '완료',
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// 📌 아이템 상태 초기화 메서드 (다이얼로그 없이 바로 실행)
-  void _resetItemStatus(Map<String, dynamic> item) {
-    setState(() {
-      // 1) 이전 출고 설정으로 인해 차감된 재고량 복원
-      if (item['outStat'] == '1') {
-        final prevOut = (item['outWhList'] as List<Map<String, dynamic>>);
-        final list = _stckList[item['itemId']]!;
+  /// 출고 상세 요약 표시
+  Widget _buildOutWhSummary(List<Map<String, dynamic>> outWhDetails) {
+    if (outWhDetails.isEmpty) return const SizedBox();
 
-        for (final prev in prevOut) {
-          final idx = list.indexWhere((s) => s['stckNo'] == prev['stckNo']);
-          if (idx != -1) {
-            // 차감되었던 수량을 다시 복원
-            list[idx]['stckQty'] =
-                (list[idx]['stckQty'] as double) + (prev['qty'] as int);
-          }
-        }
-      }
+    final totalQty = outWhDetails.fold<int>(
+      0,
+      (sum, detail) => sum + (detail['qty'] as int),
+    );
 
-      // 2) 아이템 상태를 초기 상태로 되돌리기
-      item['outStat'] = '0';
-      item['outStatNm'] = '선택';
-      item['outWhList'] = <Map<String, dynamic>>[];
-    });
+    final whNames = outWhDetails
+        .map((detail) {
+          final whId = detail['whId'] as int;
+          final itemStckList = _stckListByItem.values.expand((list) => list);
+          final whInfo = itemStckList.firstWhere(
+            (s) => s['whId'] == whId,
+            orElse: () => {'whNm': '알 수 없음'},
+          );
+          return whInfo['whNm'] as String;
+        })
+        .toSet()
+        .join(', ');
 
-    // 3) 사용자에게 초기화 완료 알림
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item['itemNm']}의 출고 설정이 초기화되었습니다.'),
-        duration: const Duration(seconds: 2),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.green.shade100,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        '$whNames에서 총 $totalQty개 출고',
+        style: TextStyle(
+          fontSize: 11,
+          color: Colors.green.shade700,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
+  }
+
+  /// 아이템 상태 초기화
+  void _resetItemStatus(Map<String, dynamic> item) {
+    setState(() {
+      item['outWhDetails'] = <Map<String, dynamic>>[];
+      item['outStat'] = '0';
+      item['outStatNm'] = '선택';
+    });
   }
 }

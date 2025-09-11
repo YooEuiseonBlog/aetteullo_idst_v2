@@ -14,9 +14,9 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
   late Map<String, dynamic> _item;
   late List<Map<String, dynamic>> _stckList;
 
-  /// 각 행에 stckNo, whCd, qty 를 담습니다.
+  /// 각 행에 whId, stckNo, qty를 담습니다.
   final List<Map<String, dynamic>> _outWhList = [
-    {'stckNo': null, 'whCd': null, 'qty': null},
+    {'whId': null, 'stckNo': null, 'qty': null},
   ];
 
   // 수량 입력을 위한 TextEditingController들
@@ -24,14 +24,14 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
   bool get _passSave {
     final sum = _outWhList
-        .where((o) => o['stckNo'] != null && o['qty'] != null)
+        .where((o) => o['whId'] != null && o['qty'] != null)
         .fold<double>(0.0, (acc, o) => acc + (o['qty'] as num).toDouble());
     return (_item['qty'] as num).toDouble() == sum;
   }
 
   bool get _canAdd {
     final last = _outWhList.last;
-    return !_passSave && last['stckNo'] != null && last['qty'] != null;
+    return !_passSave && last['whId'] != null && last['qty'] != null;
   }
 
   @override
@@ -51,7 +51,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
   void _addOutWh() {
     setState(() {
-      _outWhList.add({'stckNo': null, 'whCd': null, 'qty': null});
+      _outWhList.add({'whId': null, 'stckNo': null, 'qty': null});
       _qtyControllers.add(TextEditingController());
     });
   }
@@ -61,12 +61,12 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     final adjustedList = <Map<String, dynamic>>[];
 
     for (final stock in _stckList) {
-      final stckNo = stock['stckNo'] as int;
+      final whId = stock['whId'] as int;
       final originalQty = (stock['stckQty'] as num).toInt();
 
-      // 현재 _outWhList에서 이 재고번호로 이미 할당된 수량 계산
+      // 현재 _outWhList에서 이 창고로 이미 할당된 수량 계산
       final usedQty = _outWhList
-          .where((o) => o['stckNo'] == stckNo && o['qty'] != null)
+          .where((o) => o['whId'] == whId && o['qty'] != null)
           .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
 
       final remainingQty = originalQty - usedQty;
@@ -85,33 +85,41 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
   }
 
   /// 창고 선택 시 최적 수량 자동 설정 (재고량과 필요량 고려)
-  void _onStockSelected(Map<String, dynamic> outWh, int? newSno, int index) {
+  void _onWarehouseSelected(
+    Map<String, dynamic> outWh,
+    int? newWhId,
+    int index,
+  ) {
     setState(() {
-      outWh['stckNo'] = newSno;
-      outWh['whCd'] = newSno == null
-          ? null
-          : _stckList.firstWhere((s) => s['stckNo'] == newSno)['whCd'];
+      outWh['whId'] = newWhId;
 
-      if (newSno != null) {
+      if (newWhId != null) {
+        // 선택된 창고의 재고 정보에서 stckNo 가져오기
+        final selectedStock = _stckList.firstWhere(
+          (s) => s['whId'] == newWhId,
+          orElse: () => {},
+        );
+        outWh['stckNo'] = selectedStock['stckNo'];
+
         // 전체 필요량
         final totalNeeded = (_item['qty'] as num).toInt();
 
         // 이미 할당된 수량 (현재 행 제외)
         final alreadyFulfilled = _outWhList
-            .where((o) => o != outWh && o['stckNo'] != null && o['qty'] != null)
+            .where((o) => o != outWh && o['whId'] != null && o['qty'] != null)
             .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
 
         // 남은 필요량
         final remainingNeed = totalNeeded - alreadyFulfilled;
 
         // 선택된 창고의 현재 사용 가능한 재고량
-        final selectedStock = _adjustedStckList.firstWhere(
-          (s) => s['stckNo'] == newSno,
+        final adjustedStock = _adjustedStckList.firstWhere(
+          (s) => s['whId'] == newWhId,
           orElse: () => {'stckQty': 0},
         );
-        final availableStock = (selectedStock['stckQty'] as num).toInt();
+        final availableStock = (adjustedStock['stckQty'] as num).toInt();
 
-        // 📌 최적 수량 계산: min(남은 필요량, 창고 재고량)
+        // 최적 수량 계산: min(남은 필요량, 창고 재고량)
         final optimalQty = [
           remainingNeed,
           availableStock,
@@ -126,6 +134,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           _qtyControllers[index].clear();
         }
       } else {
+        outWh['stckNo'] = null;
         outWh['qty'] = null;
         _qtyControllers[index].clear();
       }
@@ -147,18 +156,18 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
     // 다른 행들의 할당된 수량
     final otherAllocated = _outWhList
-        .where((o) => o != outWh && o['stckNo'] != null && o['qty'] != null)
+        .where((o) => o != outWh && o['whId'] != null && o['qty'] != null)
         .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
 
     // 현재 선택 가능한 최대량
     final maxAllowable = totalNeeded - otherAllocated;
 
     // 선택된 창고의 재고량
-    final stckNo = outWh['stckNo'] as int?;
-    final availableStock = stckNo == null
+    final whId = outWh['whId'] as int?;
+    final availableStock = whId == null
         ? 0
         : _adjustedStckList.firstWhere(
-                (s) => s['stckNo'] == stckNo,
+                (s) => s['whId'] == whId,
                 orElse: () => {'stckQty': 0},
               )['stckQty']
               as int;
@@ -183,27 +192,24 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     });
   }
 
-  /// stckNo별로 qty 합산하고, 각 entry에 whCd도 함께 반환
+  /// whId별로 qty 합산하고, 각 entry에 stckNo도 함께 반환
   List<Map<String, dynamic>> get _groupedWhList {
     final acc = <int, int>{};
+    final whToStckNo = <int, int>{};
+
     for (final o in _outWhList) {
+      final whId = o['whId'] as int?;
       final stckNo = o['stckNo'] as int?;
       final qty = (o['qty'] as num?)?.toInt() ?? 0;
-      if (stckNo != null && qty > 0) {
-        acc[stckNo] = (acc[stckNo] ?? 0) + qty;
+
+      if (whId != null && stckNo != null && qty > 0) {
+        acc[whId] = (acc[whId] ?? 0) + qty;
+        whToStckNo[whId] = stckNo;
       }
     }
+
     return acc.entries.map((e) {
-      // 원본 재고 리스트에서 stckNo로 whCd 찾아오기
-      final record = _stckList.firstWhere(
-        (s) => s['stckNo'] == e.key,
-        orElse: () => {},
-      );
-      return {
-        'stckNo': e.key,
-        'whCd': record['whCd'], // 여기서 whCd를 명시적으로 포함
-        'qty': e.value,
-      };
+      return {'whId': e.key, 'stckNo': whToStckNo[e.key], 'qty': e.value};
     }).toList();
   }
 
@@ -221,7 +227,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           // header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            color: Colors.grey.shade800,
+            color: Colors.green,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -254,7 +260,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${_item['itemNm']} / ${(_item['qty'] as double).toInt()} ${_item['unitNm']}',
+                          '${_item['itemNm']} / ${(_item['qty'] as double).toInt()}',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -270,8 +276,8 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(8),
                           onTap: _canAdd ? _addOutWh : null,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
                             child: Icon(
                               Icons.add,
                               color: Colors.white,
@@ -319,11 +325,11 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     );
   }
 
-  /// 전체 진행 상황 요약 위젯 (더 플랫한 디자인)
+  /// 전체 진행 상황 요약 위젯
   Widget _buildProgressSummary() {
     final totalNeeded = (_item['qty'] as num).toInt();
     final totalAllocated = _outWhList
-        .where((o) => o['stckNo'] != null && o['qty'] != null)
+        .where((o) => o['whId'] != null && o['qty'] != null)
         .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
     final remaining = totalNeeded - totalAllocated;
 
@@ -346,7 +352,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
               ),
               Text(
-                '$totalAllocated / $totalNeeded ${_item['unitNm']}',
+                '$totalAllocated / $totalNeeded',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -379,7 +385,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           const SizedBox(height: 12),
 
-          // 심플한 진행률 바 (항상 표시)
+          // 심플한 진행률 바
           Container(
             height: 4,
             decoration: BoxDecoration(
@@ -391,7 +397,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
               widthFactor: progressPercentage.clamp(0.0, 1.0),
               child: Container(
                 decoration: BoxDecoration(
-                  color: _passSave ? Colors.green : Colors.green,
+                  color: _passSave ? Colors.green : Colors.orange,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -400,14 +406,14 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           const SizedBox(height: 8),
 
-          // 상태와 퍼센티지 (항상 표시)
+          // 상태와 퍼센티지
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _passSave ? Colors.green : Colors.green,
+                  color: _passSave ? Colors.green : Colors.orange,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -433,24 +439,33 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
   Widget _buildDropDownMenu(Map<String, dynamic> outWh, int rowIndex) {
     final bool isLast = rowIndex == _outWhList.length - 1;
     final bool canCancel = isLast && rowIndex > 0;
-    final int? stckNo = outWh['stckNo'] as int?;
+    final int? whId = outWh['whId'] as int?;
 
     // 실시간으로 차감된 재고 리스트 사용
     final adjustedStocks = _adjustedStckList;
 
-    // 드롭다운용 재고 옵션
-    final stockItems = adjustedStocks.map((s) {
-      final sno = s['stckNo'] as int;
+    // 드롭다운용 창고 옵션 (whId 기준으로 그룹화)
+    final Map<int, Map<String, dynamic>> warehouseMap = {};
+    for (final stock in adjustedStocks) {
+      final wId = stock['whId'] as int;
+      if (!warehouseMap.containsKey(wId) ||
+          (warehouseMap[wId]!['stckQty'] as int) < (stock['stckQty'] as int)) {
+        warehouseMap[wId] = stock;
+      }
+    }
+
+    final warehouseItems = warehouseMap.values.map((s) {
+      final wId = s['whId'] as int;
       final remaining = (s['stckQty'] as num).toInt();
-      final original = (s['originalQty'] as num).toInt();
+      final whNm = s['whNm'] as String;
 
       return DropdownMenuItem<int?>(
-        value: sno,
+        value: wId,
         child: Row(
           children: [
             Expanded(
               child: Text(
-                '${s['whNm']}',
+                whNm,
                 style: const TextStyle(
                   color: Colors.black87,
                   fontWeight: FontWeight.w500,
@@ -464,7 +479,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                '$remaining/$original',
+                '$remaining개',
                 style: TextStyle(
                   fontSize: 10,
                   color: Colors.grey.shade700,
@@ -522,7 +537,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           const SizedBox(height: 16),
 
-          // 재고 선택 드롭다운
+          // 창고 선택 드롭다운
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -534,22 +549,23 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
               isExpanded: true,
               underline: const SizedBox(),
               hint: const Text('창고 선택'),
-              value: outWh['stckNo'] as int?,
-              items: stockItems,
-              onChanged: (newSno) => _onStockSelected(outWh, newSno, rowIndex),
+              value: outWh['whId'] as int?,
+              items: warehouseItems,
+              onChanged: (newWhId) =>
+                  _onWarehouseSelected(outWh, newWhId, rowIndex),
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 15),
 
           // 수량 입력 필드
           TextFormField(
             controller: _qtyControllers[rowIndex],
-            enabled: stckNo != null,
+            enabled: whId != null,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
               labelText: '수량',
-              hintText: stckNo == null ? '창고를 먼저 선택하세요' : '수량 입력',
+              hintText: whId == null ? '창고를 먼저 선택하세요' : '수량 입력',
               suffixText: _item['unitNm'],
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(4),
@@ -572,7 +588,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           ),
 
           // 현재 행 정보 표시
-          if (stckNo != null) ...[
+          if (whId != null) ...[
             const SizedBox(height: 12),
             _buildRowInfo(outWh),
           ],
@@ -604,13 +620,13 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     );
   }
 
-  /// 행별 상세 정보 표시 (플랫 디자인)
+  /// 행별 상세 정보 표시
   Widget _buildRowInfo(Map<String, dynamic> outWh) {
-    final stckNo = outWh['stckNo'] as int;
+    final whId = outWh['whId'] as int;
     final qty = outWh['qty'] as int?;
 
     final selectedStock = _adjustedStckList.firstWhere(
-      (s) => s['stckNo'] == stckNo,
+      (s) => s['whId'] == whId,
       orElse: () => {'stckQty': 0, 'whNm': '알 수 없음'},
     );
 
@@ -648,7 +664,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
               Icon(Icons.inventory, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 6),
               Text(
-                '사용 가능: $availableQty ${_item['unitNm']}',
+                '사용 가능: $availableQty',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
               ),
             ],
@@ -660,7 +676,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                 Icon(Icons.output, size: 16, color: Colors.grey.shade600),
                 const SizedBox(width: 6),
                 Text(
-                  '출고 예정: $qty ${_item['unitNm']}',
+                  '출고 예정: $qty',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
