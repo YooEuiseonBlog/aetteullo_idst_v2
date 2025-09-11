@@ -2,6 +2,7 @@ import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
 import 'package:aetteullo_idst/screen/outwh/reg_out_wh_screen.dart';
 import 'package:aetteullo_idst/service/out_wh_service.dart';
+import 'package:aetteullo_idst/service/so_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
 import 'package:aetteullo_idst/widget/nodata/no_data.dart';
@@ -17,19 +18,21 @@ class OutWhScreen extends StatefulWidget {
 
 class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  List<Map<String, dynamic>> _fixSoItems = [];
+  List<Map<String, dynamic>> _confirmItemList = [];
   final OutWhService _outWhService = OutWhService();
+  final SoService _soService = SoService();
+
   bool _isLoading = false;
   PersistentBottomSheetController? _sheetController;
   double _sheetHeight = 0;
 
   List<Map<String, dynamic>> get _selectedItems =>
-      _fixSoItems.where((i) => i['selected'] as bool).toList();
+      _confirmItemList.where((i) => i['selected'] as bool).toList();
 
   @override
   void initState() {
     super.initState();
-    _loadFixSoItems();
+    _loadConfirmItemList();
   }
 
   @override
@@ -49,21 +52,20 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   @override
   void didPopNext() async {
     super.didPopNext();
-    await _loadFixSoItems();
+    await _loadConfirmItemList();
     _udpateBottomSheet();
   }
 
-  Future<void> _loadFixSoItems() async {
+  Future<void> _loadConfirmItemList() async {
     if (_isLoading) return;
     setState(() {
       _isLoading = true;
     });
     try {
       // 선택된 날짜(_selectedDate)를 soDate 파라미터로 넘깁니다.
-      final fixSoItems = await _outWhService.selectFixSoItemList();
-
+      final rst = await _soService.fetchConfirmItemList();
       setState(() {
-        _fixSoItems = fixSoItems.map((i) => {...i, 'selected': false}).toList();
+        _confirmItemList = rst.map((i) => {...i, 'selected': false}).toList();
       });
     } catch (e) {
       debugPrint('_loadFixSoItems ex: $e');
@@ -185,7 +187,7 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
           builder: (context) {
             if (_isLoading) return Center(child: CircularProgressIndicator());
 
-            if (_fixSoItems.isEmpty) return const NoData();
+            if (_confirmItemList.isEmpty) return const NoData();
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +195,7 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
                 Expanded(
                   child: GridView.builder(
                     padding: EdgeInsets.only(bottom: _sheetHeight),
-                    itemCount: _fixSoItems.length,
+                    itemCount: _confirmItemList.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
@@ -202,18 +204,19 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
                           childAspectRatio: 0.7,
                         ),
                     itemBuilder: (context, index) {
-                      final item = _fixSoItems[index];
+                      final item = _confirmItemList[index];
                       return SoItemCard(
-                        soDate: item['soDate'],
-                        partnerNm: item['partnerNm'],
-                        itemNm: item['itemNm'],
-                        qty: item['rmnQty'],
-                        unitNm: item['unitNm'],
-                        origin: item['origin'],
-                        mnfct: item['mnfct'],
-                        image: item['image1'],
-                        selected: item['selected'],
-                        price: item['price'],
+                        soDate: item['soDate'] ?? '',
+                        ptnrNm: item['ptnrNm'] ?? '',
+                        itemNm: item['itemNm'] ?? '',
+                        qty: item['qty'] ?? 0.0,
+                        unitNm: item['unitNm'] ?? '',
+                        origin: item['origin'] ?? '',
+                        mnfct: item['mnfct'] ?? '',
+                        image: item['img1'] ?? '',
+                        selected: item['selected'] ?? '',
+                        price: item['price'] ?? 0.0,
+                        amt: item['amt'] ?? 0.0,
                         onSelected: (val) {
                           item['selected'] = val;
 
@@ -235,10 +238,11 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
 }
 
 class SoItemCard extends StatelessWidget {
-  final String partnerNm;
+  final String ptnrNm;
   final String soDate;
   final String itemNm;
   final double price;
+  final double amt;
   final double qty;
   final String unitNm;
   final String mnfct;
@@ -258,14 +262,13 @@ class SoItemCard extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.unitNm,
-    required this.partnerNm,
+    required this.ptnrNm,
     required this.soDate,
+    required this.amt,
   });
 
   @override
   Widget build(BuildContext context) {
-    final formattedPrice = formatCurrency(price);
-
     return GestureDetector(
       onTap: () {
         onSelected(!selected);
@@ -317,19 +320,34 @@ class SoItemCard extends StatelessWidget {
             ),
             // 상품 정보
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    partnerNm,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        ptnrNm,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                      Text(
+                        formatYyyyMMdd(soDate, '-'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.normal,
+                        ),
+                      ),
+                    ],
                   ),
+                  SizedBox(height: 5),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -343,7 +361,7 @@ class SoItemCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${qty.toInt()}$unitNm',
+                        '${qty.toInt()} ($unitNm)',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 14,
@@ -355,16 +373,17 @@ class SoItemCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('수주일자', style: TextStyle(fontSize: 14)),
+                      const Text('단가', style: TextStyle(fontSize: 14)),
                       Text(
-                        formatYyyyMMdd(soDate, '-'),
+                        formatCurrency(price),
                         style: const TextStyle(fontSize: 14),
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 4),
                   Text(
-                    '$formattedPrice원',
+                    '${formatCurrency(price)}원',
                     style: const TextStyle(
                       fontSize: 14,
                       color: Colors.blue,

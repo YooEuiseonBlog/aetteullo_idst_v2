@@ -61,3 +61,39 @@ Color getDeliDivColor(String div) {
     _ => Colors.black, // 기타
   };
 }
+
+Color getSoStatColor(String stat) {
+  switch (stat) {
+    // 10: 주문접수 → 접수 단계 (회색)
+    case '10':
+      return Colors.grey;
+
+    // 20: 수주확정 → 확정 단계 (블루)
+    case '20':
+      return Colors.blue;
+
+    // 30, 40, 50, 60: 출고요청 ~ 배송중 → 진행 중 (오렌지)
+    case '30': // 출고요청
+    case '40': // 출고
+    case '50': // 배송등록
+    case '60': // 배송중
+      return Colors.orange;
+
+    // 70: 배송완료 → 배송완료 (라이트그린)
+    case '70':
+      return Colors.lightGreen;
+
+    // 80: 거래완료 → 최종완료 (그린)
+    case '80':
+      return Colors.green;
+
+    // 90, 99: 주문취소, 수주거절 → 취소/거절 (레드)
+    case '90': // 주문취소
+    case '99': // 수주거절
+      return Colors.red;
+
+    // 그 외
+    default:
+      return Colors.black;
+  }
+}

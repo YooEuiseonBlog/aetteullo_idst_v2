@@ -2,14 +2,14 @@ import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:flutter/material.dart';
 
 class SoCard extends StatelessWidget {
-  final String no;
-  final String partnerNm;
-  final String stat1;
-  final String statNm1;
+  final String soNo;
+  final String ptnrNm;
+  final String stat;
+  final String statNm;
   final String stat2;
   final String statNm2;
-  final String? date1;
-  final String? date2;
+  final String? soDate;
+  final String? rqstDate;
   final double amount;
   final Color? statColor;
   final VoidCallback? onTap;
@@ -18,14 +18,14 @@ class SoCard extends StatelessWidget {
 
   const SoCard({
     super.key,
-    this.no = '-',
-    this.partnerNm = '-',
-    this.stat1 = '-1',
-    this.statNm1 = '-',
+    this.soNo = '-',
+    this.ptnrNm = '-',
+    this.stat = '-1',
+    this.statNm = '-',
     this.stat2 = '-1',
     this.statNm2 = '-',
-    this.date1,
-    this.date2,
+    this.soDate,
+    this.rqstDate,
     this.amount = 0.0,
     this.statColor,
     this.onTap,
@@ -52,7 +52,7 @@ class SoCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  partnerNm,
+                  ptnrNm,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -60,7 +60,7 @@ class SoCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  statNm1,
+                  statNm,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -75,7 +75,7 @@ class SoCard extends StatelessWidget {
               children: [
                 const Text('수주번호'),
                 Text(
-                  no,
+                  soNo,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -89,8 +89,8 @@ class SoCard extends StatelessWidget {
               children: [
                 const Text('수주일자'),
                 Text(
-                  date1 != null && date1!.isNotEmpty
-                      ? formatYyyyMMdd(date1!, '-')
+                  soDate != null && soDate!.isNotEmpty
+                      ? formatYyyyMMdd(soDate!, '-')
                       : '-',
                 ),
               ],
@@ -101,8 +101,8 @@ class SoCard extends StatelessWidget {
               children: [
                 const Text('배송요청일자'),
                 Text(
-                  date2 != null && date2!.isNotEmpty
-                      ? formatYyyyMMdd(date2!, '-')
+                  rqstDate != null && rqstDate!.isNotEmpty
+                      ? formatYyyyMMdd(rqstDate!, '-')
                       : '-',
                 ),
               ],
@@ -121,7 +121,7 @@ class SoCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (stat1 == '0') ...[
+            if (int.parse(stat) <= 10) ...[
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.start,

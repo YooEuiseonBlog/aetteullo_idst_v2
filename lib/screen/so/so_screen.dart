@@ -1,10 +1,11 @@
+import 'package:aetteullo_idst/function/color_utils.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
-import 'package:aetteullo_idst/screen/so/so_dtl_screen.dart';
 import 'package:aetteullo_idst/service/so_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/card/so_card.dart';
 import 'package:aetteullo_idst/widget/filterbar/date_filter_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
+import 'package:aetteullo_idst/widget/nodata/no_data.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,14 +18,22 @@ class SoScreen extends StatefulWidget {
 
 class _SoScreenState extends State<SoScreen> {
   List<Map<String, dynamic>> _soList = [];
+  String? _selectStat;
   final SoService _soService = SoService();
 
   DateTime? _selectedDate;
   bool _isLoading = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
+    _selectStat = context
+        .read<AppStateProvider>()
+        .state
+        .comCodes['so_stat']
+        ?.first
+        .key;
 
     _loadSoList();
   }
@@ -35,9 +44,30 @@ class _SoScreenState extends State<SoScreen> {
   }
 
   Future<void> _loadSoList() async {
+    if (_isLoading) return;
+
+    setState(() => _isLoading = true);
+
+    final soStats = context.read<AppStateProvider>().state.comCodes['so_stat'];
+    if (soStats == null || soStats.isEmpty) return;
+
     try {
       // 선택된 날짜(_selectedDate)를 soDate 파라미터로 넘깁니다.
-      _soList = await _soService.getSoList(soDate: _selectedDate);
+      final rst = await _soService.fetchSoList(
+        startSoDate: _selectedDate,
+        endSoDate: _selectedDate,
+        stat: _selectStat,
+      );
+
+      _soList = rst
+          .map(
+            (r) => {
+              ...r,
+              'statNm': soStats.where((s) => s.key == r['stat']).first.name,
+            },
+          )
+          .toList();
+
       setState(() {});
     } catch (e) {
       debugPrint('Error fetching SO list: $e');
@@ -46,27 +76,31 @@ class _SoScreenState extends State<SoScreen> {
           const SnackBar(content: Text('수주 데이터를 가져오는 중에 에러가 발생했습니다.')),
         );
       }
+    } finally {
+      setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _fixSo({required Map<String, dynamic> soMap}) async {
-    if (_isLoading) return;
+  Future<void> _fixSo({required Map<String, dynamic> so}) async {
+    if (_isSubmitting) return;
     setState(() {
-      _isLoading = true;
+      _isSubmitting = true;
     });
 
     try {
-      await _soService.fixSo(soNo: soMap['soNo'] as String);
+      final rst = await _soService.confirmSo(soIdList: [so['soId'] as int]);
+      if (!rst) throw Exception('수주 확정 실패!!!');
       if (mounted) {
         final soHStat = context
             .read<AppStateProvider>()
             .state
-            .comCodes['soHStat'];
+            .comCodes['so_stat'];
         if (soHStat != null) {
-          final stat = soHStat.where((e) => e.key == '1').first;
+          final stat = soHStat.where((e) => e.key == '20').first;
           setState(() {
-            soMap['stat'] = stat.key;
-            soMap['statNm'] = stat.name;
+            so['stat'] = stat.key;
+            so['statNm'] = stat.name;
+            _soList.removeWhere((s) => s['soId'] == so['soId']);
           });
           ScaffoldMessenger.of(
             context,
@@ -81,29 +115,31 @@ class _SoScreenState extends State<SoScreen> {
       ).showSnackBar(const SnackBar(content: Text('수주 확정이 실패하였습니다..')));
     } finally {
       setState(() {
-        _isLoading = false;
+        _isSubmitting = false;
       });
     }
   }
 
-  Future<void> _rejectSo({required Map<String, dynamic> soMap}) async {
-    if (_isLoading) return;
+  Future<void> _rejectSo({required Map<String, dynamic> so}) async {
+    if (_isSubmitting) return;
     setState(() {
-      _isLoading = true;
+      _isSubmitting = true;
     });
 
     try {
-      await _soService.rejectSo(soNo: soMap['soNo'] as String);
+      final rst = await _soService.rejectSo(soIdList: [so['soId'] as int]);
+      if (!rst) throw throw Exception('수주 거절 실패!!!');
       if (mounted) {
         final soHStat = context
             .read<AppStateProvider>()
             .state
-            .comCodes['soHStat'];
+            .comCodes['so_stat'];
         if (soHStat != null) {
-          final stat = soHStat.where((e) => e.key == '3').first;
+          final stat = soHStat.where((e) => e.key == '99').first;
           setState(() {
-            soMap['stat'] = stat.key;
-            soMap['statNm'] = stat.name;
+            so['stat'] = stat.key;
+            so['statNm'] = stat.name;
+            _soList.removeWhere((s) => s['soId'] == so['soId']);
           });
           ScaffoldMessenger.of(
             context,
@@ -118,25 +154,18 @@ class _SoScreenState extends State<SoScreen> {
       ).showSnackBar(const SnackBar(content: Text('수주 확정이 실패하였습니다..')));
     } finally {
       setState(() {
-        _isLoading = false;
+        _isSubmitting = false;
       });
     }
   }
 
-  // so_h_stat (공통코드)
-  /// 0: 접수, 1: 수주확정, 2: 주문취소, 3: 수주거절
-  Color _getColor(String stat) {
-    return switch (stat) {
-      '0' => Colors.grey, // 접수
-      '1' => Colors.blue, // 수주확정
-      '2' => Colors.orange, // 주문취소
-      '3' => Colors.red, // 수주거절
-      _ => Colors.black, // 그 외
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
+    final soStatList = context
+        .read<AppStateProvider>()
+        .state
+        .comCodes['so_stat'];
+
     return Scaffold(
       appBar: const MobileAppBar(
         title: Text(
@@ -146,60 +175,91 @@ class _SoScreenState extends State<SoScreen> {
         showBasket: false,
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ─── 상단 단일 날짜 필터 바 ───────────────────
-            DateFilterBar(
-              initialDate: _selectedDate,
-              onDateChanged: (date) {
-                _selectedDate = date;
-                _loadSoList();
-              },
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: DateFilterBar(
+                    initialDate: _selectedDate,
+                    onDateChanged: (date) {
+                      _selectedDate = date;
+                      _loadSoList();
+                    },
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<String>(
+                    dropdownColor: Colors.white,
+                    value: _selectStat,
+                    items: soStatList
+                        ?.map(
+                          (s) => DropdownMenuItem<String>(
+                            value: s.key,
+                            child: Text(s.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (stat) {
+                      setState(() => _selectStat = stat);
+                      _loadSoList();
+                    },
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                itemCount: _soList.length,
-                itemBuilder: (context, index) {
-                  final soMap = _soList[index];
-                  final items = (soMap['items'] as List<dynamic>)
-                      .cast<Map<String, dynamic>>();
+              child: Builder(
+                builder: (context) {
+                  if (_isLoading) {
+                    return Center(child: CircularProgressIndicator());
+                  }
 
-                  final soAmnt = items.fold(0.0, (acc, curr) {
-                    final amnt = curr['amnt'] != null
-                        ? curr['amnt'] as double
-                        : (curr['price'] as double) * (curr['soQty'] as double);
-                    return acc += amnt;
-                  });
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: SoCard(
-                      partnerNm: soMap['partnerNm'],
-                      stat1: soMap['stat'],
-                      statNm1: soMap['statNm'],
-                      no: soMap['soNo'],
-                      date1: soMap['soDate'],
-                      date2: soMap['deliRqstDate'],
-                      amount: soAmnt,
-                      statColor: _getColor(soMap['stat']),
-                      onTap: () async {
-                        final updated = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => SoDtlScreen(soMap: soMap),
-                          ),
-                        );
-                        if (updated != null && updated) {
-                          debugPrint('updated!!!');
-                          await _loadSoList();
-                        }
-                      },
-                      onPressFix: () => _fixSo(soMap: soMap),
-                      onPressReject: () => _rejectSo(soMap: soMap),
-                    ),
+                  if (_soList.isEmpty) {
+                    return NoData();
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    itemCount: _soList.length,
+                    itemBuilder: (context, index) {
+                      final so = _soList[index];
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: SoCard(
+                          ptnrNm: so['ptnrNm'] ?? '',
+                          stat: so['stat'] ?? '',
+                          amount: so['totAmnt'],
+                          statNm: so['statNm'] ?? '',
+                          soNo: so['soNo'] ?? '',
+                          soDate: so['soDate'] ?? '',
+                          rqstDate: so['rqstDate'] ?? '',
+                          // amount: soAmnt,
+                          statColor: getSoStatColor(so['stat']),
+                          // onTap: () async {
+                          //   final updated = await Navigator.push<bool>(
+                          //     context,
+                          //     MaterialPageRoute(
+                          //       builder: (_) => SoDtlScreen(soMap: so),
+                          //     ),
+                          //   );
+                          //   if (updated != null && updated) {
+                          //     debugPrint('updated!!!');
+                          //     await _loadSoList();
+                          //   }
+                          // },
+                          onPressFix: () => _fixSo(so: so),
+                          onPressReject: () => _rejectSo(so: so),
+                        ),
+                      );
+                    },
                   );
                 },
               ),

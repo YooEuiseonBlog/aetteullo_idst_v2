@@ -10,16 +10,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class SoDtlScreen extends StatefulWidget {
-  final Map<String, dynamic> soMap;
+  final Map<String, dynamic> so;
 
-  const SoDtlScreen({super.key, required this.soMap});
+  const SoDtlScreen({super.key, required this.so});
 
   @override
   State<SoDtlScreen> createState() => _SoDtlScreenState();
 }
 
 class _SoDtlScreenState extends State<SoDtlScreen> {
-  late Map<String, dynamic> _soMap;
+  late Map<String, dynamic> _so;
   late List<Map<String, dynamic>> _items;
   final SoService _soService = SoService();
   bool _loading = false;
@@ -40,8 +40,8 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
   void initState() {
     super.initState();
     // 위젯 파라미터를 상태 변수로 복사
-    _soMap = Map<String, dynamic>.from(widget.soMap);
-    _items = (_soMap['items'] as List).cast<Map<String, dynamic>>();
+    _so = Map<String, dynamic>.from(widget.so);
+    _items = (_so['items'] as List).cast<Map<String, dynamic>>();
   }
 
   @override
@@ -56,7 +56,7 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
     });
 
     try {
-      await _soService.fixSo(soNo: _soMap['soNo']);
+      await _soService.confirmSo(soIdList: [_so['soId']]);
       if (mounted) {
         final soHStat = context
             .read<AppStateProvider>()
@@ -65,8 +65,8 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
         if (soHStat != null) {
           final stat = soHStat.where((e) => e.key == '1').first;
           setState(() {
-            _soMap['stat'] = stat.key;
-            _soMap['statNm'] = stat.name;
+            _so['stat'] = stat.key;
+            _so['statNm'] = stat.name;
           });
           ScaffoldMessenger.of(
             context,
@@ -94,7 +94,7 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
     });
 
     try {
-      await _soService.rejectSo(soNo: _soMap['soNo']);
+      await _soService.rejectSo(soIdList: [_so['soId']]);
       if (mounted) {
         final soHStat = context
             .read<AppStateProvider>()
@@ -103,8 +103,8 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
         if (soHStat != null) {
           final stat = soHStat.where((e) => e.key == '3').first;
           setState(() {
-            _soMap['stat'] = stat.key;
-            _soMap['statNm'] = stat.name;
+            _so['stat'] = stat.key;
+            _so['statNm'] = stat.name;
           });
           ScaffoldMessenger.of(
             context,
@@ -153,30 +153,30 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
                   InfoRow(
                     label: '수주번호',
                     value: Text(
-                      getOrHyphen(_soMap['soNo']),
+                      getOrHyphen(_so['soNo']),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                   InfoRow(
                     label: '배송 요청일',
                     value: getOrHyphen(
-                      formatYyyyMMdd(_soMap['deliRqstDate'], '-'),
+                      formatYyyyMMdd(_so['deliRqstDate'], '-'),
                     ),
                   ),
-                  InfoRow(label: '우편번호', value: getOrHyphen(_soMap['zipCd'])),
-                  InfoRow(label: '주소', value: getOrHyphen(_soMap['addr'])),
-                  InfoRow(label: '상세주소', value: getOrHyphen(_soMap['addrDtl'])),
+                  InfoRow(label: '우편번호', value: getOrHyphen(_so['zipCd'])),
+                  InfoRow(label: '주소', value: getOrHyphen(_so['addr'])),
+                  InfoRow(label: '상세주소', value: getOrHyphen(_so['addrDtl'])),
                   InfoRow(
                     label: '주문일',
-                    value: getOrHyphen(formatYyyyMMdd(_soMap['poDate'], '-')),
+                    value: getOrHyphen(formatYyyyMMdd(_so['poDate'], '-')),
                   ),
                   InfoRow(
                     label: '상태',
                     value: Text(
-                      getOrHyphen(_soMap['statNm']),
+                      getOrHyphen(_so['statNm']),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: _getColor(_soMap['stat']),
+                        color: _getColor(_so['stat']),
                       ),
                     ),
                   ),
@@ -197,7 +197,7 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _items.length,
                     itemBuilder: (context, index) {
-                      final soNo = _soMap['soNo'];
+                      final soNo = _so['soNo'];
                       final item = _items[index];
                       return _buildItemCard(soNo: soNo, item: item);
                     },
@@ -217,7 +217,7 @@ class _SoDtlScreenState extends State<SoDtlScreen> {
               const SizedBox(height: 24),
               Row(
                 children: [
-                  if (_soMap['stat'] == '0') ...[
+                  if (_so['stat'] == '0') ...[
                     Expanded(
                       child: GradientButton(title: '확정', onTap: _fixSo),
                     ),
