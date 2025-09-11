@@ -19,7 +19,6 @@ class OutWhScreen extends StatefulWidget {
 class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   List<Map<String, dynamic>> _confirmItemList = [];
-  final OutWhService _outWhService = OutWhService();
   final SoService _soService = SoService();
 
   bool _isLoading = false;
