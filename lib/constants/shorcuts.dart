@@ -49,6 +49,7 @@ final soShortcuts = [
     },
     'color': Colors.orange.shade700,
   },
+
   // {
   //   'icon': Icons.gavel,
   //   'label': '경매',
@@ -66,6 +67,15 @@ final soShortcuts = [
       Navigator.pushNamed(cxt, '/outwh');
     },
     'color': Colors.blue.shade700,
+  },
+  {
+    'icon': Icons.add_box_outlined,
+    'label': '출고등록',
+    'onTap': (BuildContext cxt) {
+      debugPrint('출고등록 tapped');
+      Navigator.pushNamed(cxt, '/regOutwh');
+    },
+    'color': Colors.blueAccent.shade700,
   },
   {
     'icon': Icons.local_shipping,

@@ -14,6 +14,7 @@ import 'package:aetteullo_idst/screen/outwh/out_wh_screen.dart';
 import 'package:aetteullo_idst/screen/payment/payment_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_list_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_screen.dart';
+import 'package:aetteullo_idst/screen/regOutwh/reg_out_wh_screen1.dart';
 import 'package:aetteullo_idst/screen/so/so_screen.dart';
 import 'package:aetteullo_idst/screen/stck/stck_screen.dart';
 import 'package:aetteullo_idst/service/notification_service.dart';
@@ -250,6 +251,7 @@ class _MainAppState extends State<MainApp> {
           '/so': (_) => const SoScreen(),
           '/chat': (_) => ChatRoomScreen(),
           '/outwh': (_) => OutWhScreen(),
+          '/regOutwh': (_) => RegOutWhScreen1(),
           '/mypage': (_) => MyPageScreen(),
           '/stck': (_) => StckScreen(),
           '/deli/req': (_) => const ReqDeliScreen(),

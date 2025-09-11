@@ -1,20 +1,20 @@
-import 'package:aetteullo_idst/screen/outwh/modal/reg_out_wh_modal.dart';
-import 'package:aetteullo_idst/screen/outwh/out_wh_success_screen.dart';
+import 'package:aetteullo_idst/screen/regOutwh/modal/reg_out_wh_modal.dart';
+import 'package:aetteullo_idst/screen/regOutwh/reg_out_wh_success_screen.dart';
 import 'package:aetteullo_idst/service/out_wh_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-class RegOutWhScreen extends StatefulWidget {
+class RegOutWhScreen2 extends StatefulWidget {
   final List<Map<String, dynamic>> items;
-  const RegOutWhScreen({super.key, required this.items});
+  const RegOutWhScreen2({super.key, required this.items});
 
   @override
-  State<RegOutWhScreen> createState() => _RegOutWhScreenState();
+  State<RegOutWhScreen2> createState() => _RegOutWhScreen2State();
 }
 
-class _RegOutWhScreenState extends State<RegOutWhScreen> {
+class _RegOutWhScreen2State extends State<RegOutWhScreen2> {
   late List<Map<String, dynamic>> _items;
   final OutWhService _outWhService = OutWhService();
 
@@ -55,18 +55,18 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
   }
 
   Future<void> _selectStckList() async {
-    final itemIds = widget.items.map((i) => i['itemId'] as int).toList();
-    final rawList = await _outWhService.selectStckList(itemIds: itemIds);
+    // final itemIds = widget.items.map((i) => i['itemId'] as int).toList();
+    // final rawList = await _outWhService.selectStckList(itemIds: itemIds);
 
-    rawList.updateAll(
-      (key, list) => list
-          .map((i) => {...i, 'originalStckQty': i['stckQty'] as double? ?? 0.0})
-          .toList(),
-    );
+    // rawList.updateAll(
+    //   (key, list) => list
+    //       .map((i) => {...i, 'originalStckQty': i['stckQty'] as double? ?? 0.0})
+    //       .toList(),
+    // );
 
-    setState(() {
-      _stckList = rawList;
-    });
+    // setState(() {
+    //   _stckList = rawList;
+    // });
   }
 
   void _showBottomModalSheet({required Map<String, dynamic> item}) async {
@@ -117,7 +117,7 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
     if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
-      await _outWhService.submitOutWhList(items: _completedItems);
+      // await _outWhService.submitOutWhList(items: _completedItems);
       setState(() {
         Navigator.pushReplacement(
           context,

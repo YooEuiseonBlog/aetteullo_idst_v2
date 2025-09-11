@@ -92,57 +92,63 @@ class SoService {
     return (resp.data ?? []).cast<Map<String, dynamic>>();
   }
 
+  // 출고 요청 등록 api
   Future<bool> rqstOutwh({
     required List<Map<String, dynamic>> confirmItems,
   }) async {
-    final resp = await DioCookieClient.http.patch<Map<String, dynamic>>(
-      '/i/so/rqstOutwh',
-      data: confirmItems,
-    );
-    return (resp.data?['state'] as String?) == 'success';
-  }
-
-  /// 재고 목록 조회
-  /// GET /mobile/idst/stck?itemId={itemId}
-  Future<List<Map<String, dynamic>>> selectStckList({
-    required int itemId,
-  }) async {
     try {
-      final res = await DioCookieClient.http.get<List<dynamic>>(
-        '/mobile/idst/so/stck',
-        queryParameters: {'itemId': itemId},
+      final resp = await DioCookieClient.http.patch<Map<String, dynamic>>(
+        '/i/so/rqstOutwh',
+        data: confirmItems,
       );
-      // 최상위 List → List<Map<String, dynamic>> 로 캐스팅
-      final rawList = (res.data ?? []).cast<Map<String, dynamic>>();
-      return rawList;
-    } on DioException catch (e) {
-      debugPrint('getStckList error: $e');
+      return (resp.data?['state'] as String?) == 'success';
+    } on Exception catch (e) {
+      debugPrint('err: $e');
       rethrow;
     }
   }
 
-  /// 출고 요청 처리
-  Future<void> registerOutWh({
-    required String soNo,
-    required int soSeq,
-    required int itemId,
-    required List<Map<String, dynamic>> stocks,
-  }) async {
-    final payload = <String, dynamic>{
-      'soNo': soNo,
-      'soSeq': soSeq,
-      'itemId': itemId,
-      'stocks': stocks,
-    };
+  // /// 재고 목록 조회
+  // /// GET /mobile/idst/stck?itemId={itemId}
+  // Future<List<Map<String, dynamic>>> selectStckList({
+  //   required int itemId,
+  // }) async {
+  //   try {
+  //     final res = await DioCookieClient.http.get<List<dynamic>>(
+  //       '/mobile/idst/so/stck',
+  //       queryParameters: {'itemId': itemId},
+  //     );
+  //     // 최상위 List → List<Map<String, dynamic>> 로 캐스팅
+  //     final rawList = (res.data ?? []).cast<Map<String, dynamic>>();
+  //     return rawList;
+  //   } on DioException catch (e) {
+  //     debugPrint('getStckList error: $e');
+  //     rethrow;
+  //   }
+  // }
 
-    try {
-      await DioCookieClient.http.post<void>(
-        '/mobile/idst/so/out',
-        data: payload,
-      );
-    } on DioException catch (e) {
-      debugPrint('registerOutWh error: $e');
-      rethrow;
-    }
-  }
+  // /// 출고 요청 처리
+  // Future<void> registerOutWh({
+  //   required String soNo,
+  //   required int soSeq,
+  //   required int itemId,
+  //   required List<Map<String, dynamic>> stocks,
+  // }) async {
+  //   final payload = <String, dynamic>{
+  //     'soNo': soNo,
+  //     'soSeq': soSeq,
+  //     'itemId': itemId,
+  //     'stocks': stocks,
+  //   };
+
+  //   try {
+  //     await DioCookieClient.http.post<void>(
+  //       '/mobile/idst/so/out',
+  //       data: payload,
+  //     );
+  //   } on DioException catch (e) {
+  //     debugPrint('registerOutWh error: $e');
+  //     rethrow;
+  //   }
+  // }
 }

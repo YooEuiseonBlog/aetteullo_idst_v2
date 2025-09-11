@@ -1,7 +1,5 @@
 import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
-import 'package:aetteullo_idst/screen/outwh/reg_out_wh_screen.dart';
-import 'package:aetteullo_idst/service/out_wh_service.dart';
 import 'package:aetteullo_idst/service/so_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
@@ -405,7 +403,7 @@ class SoItemCard extends StatelessWidget {
 
                   const SizedBox(height: 4),
                   Text(
-                    '${formatCurrency(price)}원',
+                    '${formatCurrency(amt)}원',
                     style: const TextStyle(
                       fontSize: 14,
                       color: Colors.blue,
