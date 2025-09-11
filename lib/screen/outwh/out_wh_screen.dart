@@ -22,6 +22,7 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   final SoService _soService = SoService();
 
   bool _isLoading = false;
+  bool _isSubmitting = false;
   PersistentBottomSheetController? _sheetController;
   double _sheetHeight = 0;
 
@@ -108,6 +109,27 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
     }
   }
 
+  Future<void> _rqstOutWh() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final rst = await _soService.rqstOutwh(confirmItems: _selectedItems);
+      if (!rst) throw Exception('출고 요청 중에 에러발생!!!');
+      setState(() {
+        _confirmItemList.removeWhere((i) => i['selected'] as bool);
+      });
+      _udpateBottomSheet();
+    } on Exception catch (e) {
+      debugPrint('err: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('출고 요청 중에 에러가 발생하였습니다.')));
+    } finally {
+      setState(() => _isSubmitting = false);
+    }
+  }
+
   Widget _buildAnimatedSheet() {
     return BottomSheet(
       onClosing: () {},
@@ -154,13 +176,14 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
                                 ),
                               ),
                               onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        RegOutWhScreen(items: _selectedItems),
-                                  ),
-                                );
+                                // Navigator.push(
+                                //   context,
+                                //   MaterialPageRoute(
+                                //     builder: (_) =>
+                                //         RegOutWhScreen(items: _selectedItems),
+                                //   ),
+                                // );
+                                _rqstOutWh();
                               },
                               child: const Text('출고요청 등록'),
                             ),

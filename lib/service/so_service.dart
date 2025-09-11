@@ -92,6 +92,16 @@ class SoService {
     return (resp.data ?? []).cast<Map<String, dynamic>>();
   }
 
+  Future<bool> rqstOutwh({
+    required List<Map<String, dynamic>> confirmItems,
+  }) async {
+    final resp = await DioCookieClient.http.patch<Map<String, dynamic>>(
+      '/i/so/rqstOutwh',
+      data: confirmItems,
+    );
+    return (resp.data?['state'] as String?) == 'success';
+  }
+
   /// 재고 목록 조회
   /// GET /mobile/idst/stck?itemId={itemId}
   Future<List<Map<String, dynamic>>> selectStckList({
