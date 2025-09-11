@@ -31,10 +31,10 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   void initState() {
     super.initState();
     _commonService.updateAndSetCurrentUser(context);
-    // _commonService.updateCategories(context);
-    // _commonService.updateStatCodes(context);
-    // _commonService.updateDeliComList(context);
-    // _loadSummary();
+    _commonService.fetchCmnCds(
+      grpCmnCds: ['po_stat', 'so_stat'],
+      context: context,
+    );
   }
 
   @override
